@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS "Jobs" (
     "CompanyId" UUID NOT NULL REFERENCES "Companies" ("Id") ON DELETE CASCADE,
     "Title" TEXT NOT NULL,
     "Location" TEXT,
+    "KeywordsStatus" VARCHAR(10) DEFAULT NULL, 
     "Source" TEXT NOT NULL,
     "ExternalId" TEXT NOT NULL,
     "DatePosted" DATE,

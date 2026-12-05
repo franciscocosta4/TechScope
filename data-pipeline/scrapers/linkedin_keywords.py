@@ -33,7 +33,7 @@ def fetch_jobs_without_keywords(conn, source: str, limit: int) -> list[dict]:
             """
             SELECT j."Id", j."ExternalId", j."Title", j."Location", j."CreatedAt"
             FROM "Jobs" j
-            WHERE j."Source" = %s
+            WHERE j."Source" = %s AND j."KeywordsStatus" IS DISTINCT FROM 'error'
               AND j."Id" NOT IN (
                   SELECT "JobId" FROM "JobKeywords"
               )
@@ -128,6 +128,21 @@ def save_keywords(conn, job_id, keywords: dict[str, list[str]]) -> None:
                 )
     conn.commit()
 
+def update_status(conn, job_id) -> None:
+    """atualiza o estado para error , caso necessário """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE "Jobs"
+            SET "KeywordsStatus" = %s
+            WHERE "Id" = %s
+            """,
+            ('error', job_id),
+        )
+    conn.commit()
+
+
+
 
 def main():
     # Garante o Chrome com remote debugging aberto (Windows, macOS ou Linux).
@@ -154,6 +169,7 @@ def main():
 
             if not external_id:
                 print("  Sem external_id, a saltar.")
+                update_status(conn, job_id)
                 skipped += 1
                 continue
 
@@ -161,6 +177,7 @@ def main():
 
             if not description:
                 print("  Sem descrição, a saltar.")
+                update_status(conn, job_id)
                 skipped += 1
                 continue
 
@@ -171,6 +188,8 @@ def main():
                 print(f"  Keywords: {keywords}")
             else:
                 print("  Nenhuma keyword encontrada.")
+                update_status(conn, job_id)
+
 
             processed += 1
             time.sleep(random.uniform(2, 5))
