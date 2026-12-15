@@ -207,7 +207,7 @@ def save_jobs(
             )
             company_id = cur.fetchone()[0]
 
-            # A deduplicação aqui é simples: mesma empresa, mesmo título e mesma localização.
+            # A deduplicação aqui é simples: mesma empresa, mesmo título, mesma Source e mesma localização.
             # Isto evita guardar a mesma vaga duas vezes, mesmo que a URL mude.
             cur.execute(
                 """
@@ -215,10 +215,11 @@ def save_jobs(
                 FROM "Jobs"
                 WHERE "CompanyId" = %s
                   AND "Title" = %s
+                  AND "Source" = %s
                   AND COALESCE("Location", '') = COALESCE(%s, '')
                 LIMIT 1
                 """,
-                (company_id, title, location),
+                (company_id, title, source, location),
             )
             existing_job = cur.fetchone()
 

@@ -58,6 +58,7 @@ erDiagram
         string Location
         string Source
         string ExternalId
+        string KeywordsStatus
         date DatePosted
         datetime CreatedAt
     }
@@ -310,6 +311,30 @@ Ambos partilham a mesma lógica:
    Isto garante que só processa jobs que ainda não têm keywords, sem necessidade de estado ou ficheiros CSV.
 2. **Extração** — abre a página do anúncio, extrai a descrição, aplica regex.
 3. **Persistência** — guarda as keywords encontradas na tabela `JobKeywords`.
+
+### `KeywordsStatus` — estado do processamento por vaga
+
+A coluna `KeywordsStatus` (`VARCHAR(10) DEFAULT NULL`) guarda o estado do processamento de cada vaga pelos scrapers de keywords. É criada com o job e não é preenchida na inserção.
+
+| Valor | Significado |
+|---|---|
+| `NULL` | A vaga ainda não foi processada pelo scraper de keywords. Também fica `NULL` quando o processamento foi bem sucedido — nesse caso o sinal de sucesso são as keywords gravadas em `JobKeywords`. |
+| `'error'` | O processamento falhou. É escrito por `update_status()` quando não existe `ExternalId`, não foi possível obter a descrição, ou não foi encontrada nenhuma keyword. |
+
+A query de descoberta dos scrapers de keywords exclui as vagas em erro:
+
+```sql
+SELECT "Id", "ExternalId", "Title", "Location", "CreatedAt"
+FROM "Jobs" j
+WHERE j."Source" = $1 AND j."KeywordsStatus" IS DISTINCT FROM 'error'
+  AND j."Id" NOT IN (SELECT "JobId" FROM "JobKeywords")
+ORDER BY j."CreatedAt" ASC
+LIMIT $2
+```
+
+Assim, uma vaga marcada com `'error'` não é retentada nas execuções seguintes. Uma vaga com keywords continua com `KeywordsStatus = NULL`; o que a exclui de reprocessamento é o `AND "Id" NOT IN (SELECT "JobId" FROM "JobKeywords")`.
+
+Nota prática: para voltar a tentar uma vaga em `'error'`, repor `KeywordsStatus = NULL` nessa linha. O estado `'error'` não distingue "processado sem keywords" de "nunca processado".
 
 ### Por que o LinkedIn usa Playwright
 
