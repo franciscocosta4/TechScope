@@ -102,7 +102,7 @@ O sistema passou de execução sob demanda (quando o utilizador iniciava manualm
 
 - O user deve correr os scrapers todos os dias (no futuro irá haver opção de automação com ai)
 - Cada execução recolhe vagas das últimas 24h
-- O `execution.json` regista o estado de cada execução
+- O `data-pipeline/scrapers/execution.json` regista o estado de cada execução (caminho fixo, independente do diretório de onde o scraper é lançado)
 - Não existe estado entre execuções (cada execução é independente)
 - O dashboard reflete sempre os dados mais recentes
 

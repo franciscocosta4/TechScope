@@ -28,7 +28,7 @@ from pathlib import Path
 # ----------------------------------------------------------------------
 # Configurações
 # ----------------------------------------------------------------------
-EXECUTION_JSON_PATH = Path("execution.json")   # pode ser caminho absoluto se desejar
+EXECUTION_JSON_PATH = Path(__file__).resolve().parent / "execution.json"
 
 
 def _utc_iso_now() -> str:

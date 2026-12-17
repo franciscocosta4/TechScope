@@ -157,6 +157,8 @@ python data-pipeline/scrapers/linkedin_keywords.py
 
 Cada scraper processa um batch de até 150 jobs por execução. Corre-os várias vezes até não haver mais jobs para processar.
 
+O estado de cada execução é registado em `data-pipeline/scrapers/execution.json` (caminho fixo, independente do diretório de onde os scrapers são lançados).
+
 > **Nota:** Os scrapers de keywords do LinkedIn precisam do Chrome debug aberto porque o LinkedIn carrega as descrições via JavaScript.
 
 ## Roadmap
