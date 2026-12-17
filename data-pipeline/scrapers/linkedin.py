@@ -24,16 +24,30 @@ LOCATION = "Portugal"
 MAX_START = 200 # se aumentarmos muito até onde vai, ele econtra vagas do dia mas que já não se relacionam com a query
 PAGE_SIZE = 10
 SOURCE = "linkedin"
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/138.0.0.0 Safari/537.36"
-    ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
-    "Referer": "https://www.linkedin.com/jobs/",
-}
+
+USER_AGENTS = [
+    # Chrome em Windows 10/11.
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/143.0.0.0 Safari/537.36",
+
+    # Chrome em macOS.
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/143.0.0.0 Safari/537.36",
+
+    # Firefox em Windows.
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) "
+    "Gecko/20100101 Firefox/146.0",
+]
+
+def gerar_headers(referer="https://www.linkedin.com/jobs/"):
+    return {
+        "User-Agent": random.choice(USER_AGENTS),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": random.choice(["pt-PT,pt;q=0.9,en;q=0.8", "en-US,en;q=0.9"]),
+        "Referer": referer,
+    }
 
 
 def main():
@@ -56,108 +70,114 @@ def main():
         # Começa sempre do início
         start_value = 0
 
-        # O nosso range cresce a partir do ponto onde ficamos na ultima execução. ou seja se ficamos no start=20 o range maximo fica 1000+20
-        for start in range(start_value, MAX_START + start_value, PAGE_SIZE):
-            total_pages += 1
-            params = urlencode({"keywords": QUERY, "location": LOCATION, "start": start, "f_TPR" : "r86400"})  # ordenar por data (mais recente primeiro)
-            url = (
-                "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
-                f"?{params}"
-            )
-            print(f"A abrir LinkedIn com start={start} url: {url}")
+        with requests.Session() as session:
+            # O nosso range cresce a partir do ponto onde ficamos na ultima execução. ou seja se ficamos no start=20 o range maximo fica 1000+20
+            for start in range(start_value, MAX_START + start_value, PAGE_SIZE):
+                total_pages += 1
+                params = urlencode({"keywords": QUERY, "location": LOCATION, "start": start, "f_TPR" : "r86400"})  # ordenar por data (mais recente primeiro)
+                url = (
+                    "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+                    f"?{params}"
+                )
+                print(f"A abrir LinkedIn com start={start} url: {url}")
 
-            # Pequena pausa aleatória para reduzir a probabilidade de bloqueio.
-            time.sleep(random.uniform(2, 5))
-
-            # Faz o pedido à página de resultados.
-            response = requests.get(url, headers=HEADERS, timeout=20)
-            print(
-                f"HTTP -> status={response.status_code} | "
-                f"len_html={len(response.text)} | start={start}"
-            )
-
-            soup = BeautifulSoup(response.text, "html.parser")
-            job_cards = soup.select("li.base-search-card, li > div.base-card")
-            print(f"Cartões encontrados nesta página: {len(job_cards)}")
-            total_cards_found += len(job_cards)
-
-            # Conta quantos anúncios novos foram encontrados nesta página.
-            new_found = 0
-            page_jobs = []
-            skipped_jobs = 0
-
-            # Selecciona possíveis cartões de anúncio.
-            for card in job_cards:
-                title = card.select_one(".base-search-card__title")
-                company = card.select_one(".base-search-card__subtitle")
-                location = card.select_one("[class*='_location']")
-                timetag = card.select_one("[class*='job-search-card__listdate']")
-                link = card.select_one("a.base-card__full-link")
-
-                # Confirma que existem elementos essenciais antes de continuar.
-                if not title or not company or not link:
-                    skipped_jobs += 1
-                    continue
-
-                url_job = link.get("href")
-                if not url_job or url_job in seen:
-                    skipped_jobs += 1
-                    continue
-
-                seen.add(url_job)
-                new_found += 1
-
-                job_data = {
-                    "title": title.get_text(strip=True),
-                    "company": company.get_text(strip=True),
-                    "location": location.get_text(strip=True) if location else "",
-                    "date_posted": timetag["datetime"],
-                    "url": url_job,
-                }
-                page_jobs.append(job_data)
-
-                # Mostra os dados principais do anúncio no terminal.
+                # Pequena pausa aleatória para reduzir a probabilidade de bloqueio.
+                time.sleep(random.uniform(3,7 ))
+                                
+                # Faz o pedido à página de resultados.
+                response = session.get(url, headers=gerar_headers(), timeout=20)
                 print(
-                    new_found,
-                    "|",
-                    job_data["title"],
-                    "|",
-                    job_data["company"],
-                    "|",
-                    job_data["location"],
-                    "|",
-                    job_data["date_posted"],
-                    "|",
+                    f"HTTP -> status={response.status_code} | "
+                    f"len_html={len(response.text)} | start={start}"
                 )
 
-            total_jobs_ready += len(page_jobs)
-            total_jobs_skipped += skipped_jobs
+                if response.status_code == 429 or response.status_code == 500:
+                    # Lança uma excepção para respostas HTTP de erro.
+                    response.raise_for_status() # faz com que a execução termine com success=False, registando corretamente as logs para este tipo de erro
 
-            if skipped_jobs:
-                print(f"Anúncios ignorados por falta de dados ou duplicados: {skipped_jobs}")
 
-            # Guarda os anúncios recolhidos na base de dados.
-            if page_jobs:
-                # As stats vêm da camada de BD, porque é lá que a decisão
-                # real acontece: inserir, ignorar existentes ou rejeitar inválidos.
-                stats = save_jobs(
-                    conn,
-                    page_jobs,
-                    SOURCE,
-                    QUERY,
-                )
-                total_jobs_saved += stats["inserted"]
-                print(
-                    "BD -> "
-                    f"processados: {stats['processed']}, "
-                    f"novos: {stats['inserted']}, "
-                    f"existentes: {stats['skipped_existing']}, "
-                    f"inválidos: {stats['skipped_invalid']}"
-                )
+                soup = BeautifulSoup(response.text, "html.parser")
+                job_cards = soup.select("li.base-search-card, li > div.base-card")
+                print(f"Cartões encontrados nesta página: {len(job_cards)}")
+                total_cards_found += len(job_cards)
 
-            # Se não apareceram anúncios novos, pára a paginação.
-            if new_found == 0:
-                break
+                # Conta quantos anúncios novos foram encontrados nesta página.
+                new_found = 0
+                page_jobs = []
+                skipped_jobs = 0
+
+                # Selecciona possíveis cartões de anúncio.
+                for card in job_cards:
+                    title = card.select_one(".base-search-card__title")
+                    company = card.select_one(".base-search-card__subtitle")
+                    location = card.select_one("[class*='_location']")
+                    timetag = card.select_one("[class*='job-search-card__listdate']")
+                    link = card.select_one("a.base-card__full-link")
+
+                    # Confirma que existem elementos essenciais antes de continuar.
+                    if not title or not company or not link or not timetag:
+                        skipped_jobs += 1
+                        continue
+
+                    url_job = link.get("href")
+                    if not url_job or url_job in seen:
+                        skipped_jobs += 1
+                        continue
+
+                    seen.add(url_job)
+                    new_found += 1
+
+                    job_data = {
+                        "title": title.get_text(strip=True),
+                        "company": company.get_text(strip=True),
+                        "location": location.get_text(strip=True) if location else "",
+                        "date_posted": timetag["datetime"],
+                        "url": url_job,
+                    }
+                    page_jobs.append(job_data)
+
+                    # Mostra os dados principais do anúncio no terminal.
+                    print(
+                        new_found,
+                        "|",
+                        job_data["title"],
+                        "|",
+                        job_data["company"],
+                        "|",
+                        job_data["location"],
+                        "|",
+                        job_data["date_posted"],
+                        "|",
+                    )
+
+                total_jobs_ready += len(page_jobs)
+                total_jobs_skipped += skipped_jobs
+
+                if skipped_jobs:
+                    print(f"Anúncios ignorados por falta de dados ou duplicados: {skipped_jobs}")
+
+                # Guarda os anúncios recolhidos na base de dados.
+                if page_jobs:
+                    # As stats vêm da camada de BD, porque é lá que a decisão
+                    # real acontece: inserir, ignorar existentes ou rejeitar inválidos.
+                    stats = save_jobs(
+                        conn,
+                        page_jobs,
+                        SOURCE,
+                        QUERY,
+                    )
+                    total_jobs_saved += stats["inserted"]
+                    print(
+                        "BD -> "
+                        f"processados: {stats['processed']}, "
+                        f"novos: {stats['inserted']}, "
+                        f"existentes: {stats['skipped_existing']}, "
+                        f"inválidos: {stats['skipped_invalid']}"
+                    )
+                
+                # Se não apareceram anúncios novos, pára a paginação.
+                if new_found == 0:
+                    break
 
         print("\nResumo total do run:")
         print(f"Páginas processadas: {total_pages}")

@@ -134,6 +134,16 @@ ALTER TABLE "Jobs"
   `001_initial.sql` mantém-se, com as alterações passadas a ser migrações
   separadas e idempotentes (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`).
 
+#### P1-22 · 429 no LinkedIn tratado como erro fatal em vez de transitório
+- **Problema:** em `data-pipeline/scrapers/linkedin.py` (linhas 94–96), um
+  429 ou 500 chama `raise_for_status()` e aborta o run inteiro. Um bloqueio
+  temporário na página 5 perde as páginas 6–20; o run seguinte recomeça em
+  `start=0`. O `Retry-After` não é lido.
+- **Solução proposta:** retry com backoff exponencial + jitter (2–3
+  tentativas, a respeitar `Retry-After` se presente). Só se o bloqueio
+  persistir é que o run termina com erro (`status=False`). Manter a rotação
+  de UA por página e a `Session` atuais.
+
 ### P2 — Corretude e performance do dashboard
 
 #### P2-13 · Quotas de mercado matematicamente erradas
