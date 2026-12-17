@@ -107,44 +107,6 @@ def _build_external_id(job: dict[str, Any]) -> str:
     return f"generated:{digest}"
 
 
-def _technology_is_explicitly_mentioned(text: str, technology_name: str) -> bool:
-    """Verifica se a tecnologia aparece de forma clara no texto.
-
-    Usamos uma verificação simples por substring porque é fácil de manter.
-    Para `.NET`, também aceitamos `dotnet` como forma comum de escrita.
-    """
-    text_lower = text.casefold()  # `casefold()` é melhor do que `lower()` para comparações de texto.
-    tech_lower = technology_name.casefold()
-
-    if tech_lower in text_lower:
-        return True
-
-    if tech_lower == ".net" and "dotnet" in text_lower:
-        return True
-
-    return False
-
-
-def _confidence_score(
-    query: str,
-    technology_name: str,
-    title: str | None,
-    description: str | None = None,
-) -> float:
-    """Calcula o score de confiança da relação job-tecnologia.
-
-    Regras simples:
-    - 1.0: a tecnologia aparece explicitamente no título ou descrição
-    - 0.5: a relação vem apenas do contexto da pesquisa
-    """
-    text = " ".join(filter(None, [title, description]))
-    if text and _technology_is_explicitly_mentioned(text, technology_name):
-        return 1.0
-
-    # A relação vem só do contexto da pesquisa.
-    return 0.5
-
-
 def save_jobs(
     conn: psycopg.Connection,
     jobs: list[dict[str, Any]],

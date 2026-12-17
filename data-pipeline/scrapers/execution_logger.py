@@ -8,14 +8,10 @@ Cria/atualiza um único ficheiro JSON (execution.json) com a estrutura pedida:
     "l": {                     # LinkedIn
         "last_run": "2026-09-01T08:31:42Z",
         "status": "success",
-        "rodarscraper1": "success",   ← linkedin.py
-        "rodarscraper2": "success"    ← linkedin_keywords.py
     },
     "i": {                     # Indeed
         "last_run": "2026-09-01T08:32:05Z",
         "status": "success",
-        "rodarscraper1": "success",   ← indeed.py
-        "rodarscraper2": "success"    ← indeed_keywords.py
     }
 }
 """

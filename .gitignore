@@ -11,7 +11,6 @@ __pycache__/
 .idea/
 .vscode/
 
-data-pipeline/scrapers/chrome-profile/
 chrome-profile/
 
 web-app/[Bb]in/

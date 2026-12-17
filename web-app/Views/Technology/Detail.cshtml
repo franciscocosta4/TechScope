@@ -16,6 +16,10 @@
     <!-- Tendência mensal -->
     <div  class="card">
         <div class="card-header">Tendência mensal</div>
+        <div class="data-notice">
+            Gráficos temporais e listas de anúncios recentes usam apenas vagas do LinkedIn.
+            As vagas do Indeed não têm data de publicação e por isso não entram nestas análises.
+        </div>
         @if (Model.MonthlyTrend.Any())
         {
             <div class="table-wrapper">

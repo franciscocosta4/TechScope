@@ -16,8 +16,7 @@ SENIORITY_PATTERNS = [
 ]
 
 EXPERIENCE_PATTERNS = [
-    (r'\b(\d+)\+?\s*(?:anos?|years?)[\s\-+]*de[\s\-+]*(?:experiência|experience)?\b', 'years'),
-    (r'\b(\d+)\+?\s*(?:anos?|years?)[\s\-+]*(?:de[\s\-+]*(?:experiência|experience))?\b', 'years'),
+    (r'\b(\d+)\+?\s*(?:anos?|years?)(?:[\s\-+]*de[\s\-+]*(?:experiência|experience)?)?\b', 'years'),
 ]
 
 WORK_MODEL_PATTERNS = [
