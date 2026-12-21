@@ -4,7 +4,7 @@
 
 O problema tem duas raízes. A primeira são os termos ambíguos: os termos inequívocos (kubernetes, postgresql, react, docker, terraform…) continuam a bater por word-boundary, case-insensitive, mas os termos ambíguos (`go`, `rest`, `spring`, `office`, `chef`, `lambda`, `swift`, `dart`, `rust`, `rails`…) só devem contar com sinal de contexto — `spring` só com `spring boot|spring framework|spring mvc|spring batch`; `go` só com `golang|goroutine|go developer`, ou `Go` em maiúscula no título; `office` nunca vale como `onsite`, e o modelo de trabalho extrai-se de `remote|híbrido|presencial|on-site`. Isto obriga a não fazer `casefold()` no texto inteiro antes de comparar, porque hoje se perde a informação de maiúsculas. Deve também descartar-se matches numa janela de ~40 caracteres depois de `no `, `not `, `without `, `sem ` e `não ` (por exemplo "No Java required").
 
-A segunda raiz são as categorias misturadas: `agile`, `scrum`, `kanban`, `microservices`, `event-driven`, `rest` e `soap` não são tecnologias e devem passar para categorias próprias (`methodology`, `architecture`), o que os retira automaticamente das análises que filtram `Category == "technology"` sem alterar C#.
+A segunda raiz já foi resolvida. ( `agile`, `scrum`, `kanban`, `microservices`, `event-driven`, `rest` e `soap` não são tecnologias e devem passar para categorias próprias (`methodology`, `architecture`), o que os retira automaticamente das análises que filtram `Category == "technology"` sem alterar C# )
 
 A solução proposta (D4) segue uma sequência: primeiro exportar ~50–100 descrições reais da base de dados para um golden set em JSON com as keywords esperadas e um `pytest` a comparar com `extract_keywords`; depois separar `COMMON_TECH_PATTERNS` em inequívocos e ambíguos-com-contexto e parar de fazer `casefold()` global; a seguir mover metodologias e arquiteturas para categorias próprias; adicionar a janela de negação; e repetir a medição no golden set a cada passo.
 
@@ -19,10 +19,6 @@ Não existe nenhum ficheiro de teste no repositório. O valor do produto é a ex
 ## Erros não são observáveis
 
 Os scrapers apenas fazem `print` e escrevem um booleano no `execution.json`, sem stack trace, sem contagem por job e sem registo de quantos jobs ficaram sem descrição. A solução proposta é logging estruturado (ficheiro rotativo) e contadores no fim de cada execução.
-
-## App e pipeline podem apontar para BDs diferentes
-
-`web-app/Program.cs` constrói a connection string apenas a partir das variáveis `PG*` e ignora `DATABASE_URL`, enquanto `data-pipeline/database/postgres.py` dá prioridade a `DATABASE_URL`, como o README descreve. A solução proposta é usar `DATABASE_URL` como fonte única em ambos os lados.
 
 ## `ensure_schema()` não é um sistema de migração
 

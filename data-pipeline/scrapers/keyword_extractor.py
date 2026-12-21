@@ -46,14 +46,14 @@ COMMON_TECH_PATTERNS = [
     r'\b(node\.js|nodejs)\b',
     r'\b(python)\b',
     r'\b(java)\b',
-    r'\.net\b',                    
-    r'\bdotnet\b',                 
-    r'(?<!\w)c#(?!\w)',            
-    r'\bcsharp\b',                 
-    r'\basp\.net\b',               
-    r'\baspnet\b',                 
-    r'\bblazor\b',                 # blazor
-    r'\.net[\s-]framework\b',     # .net framework
+    r'\.net\b',
+    r'\bdotnet\b',
+    r'(?<!\w)c#(?!\w)',
+    r'\bcsharp\b',
+    r'\basp\.net\b',
+    r'\baspnet\b',
+    r'\bblazor\b',
+    r'\.net[\s-]framework\b',
     r'\b(php)\b',
     r'\b(laravel)\b',
     r'\b(ruby|ruby[\s-]?on[\s-]?rails|rails)\b',
@@ -106,13 +106,9 @@ COMMON_TECH_PATTERNS = [
     r'\b(elasticsearch|elastic[\s-]?search)\b',
     r'\b(neo4j)\b',
 
-    # APIs / architecture
+    # APIs / architecture (mantido GraphQL e WebSocket — são tecnologias)
     r'\b(graphql)\b',
-    r'\b(rest|restful|rest[\s-]?api)\b',
-    r'\b(soap)\b',
     r'\b(websocket|websockets)\b',
-    r'\b(microservices|microservices[\s-]?architecture)\b',
-    r'\b(event[\s-]?driven|event[\s-]?driven[\s-]?architecture)\b',
 
     # Cloud providers
     r'\b(aws|amazon[\s-]?web[\s-]?services)\b',
@@ -159,9 +155,7 @@ COMMON_TECH_PATTERNS = [
     r'\b(power[\s-]?bi|powerbi)\b',
     r'\b(qlik)\b',
 
-    # AI / Machine Learning
-    r'\b(machine[\s-]?learning|ml)\b',
-    r'\b(deep[\s-]?learning)\b',
+    # AI / Machine Learning (bibliotecas)
     r'\b(tensorflow)\b',
     r'\b(pytorch)\b',
     r'\b(keras)\b',
@@ -179,13 +173,8 @@ COMMON_TECH_PATTERNS = [
     r'\b(junit)\b',
     r'\b(pytest)\b',
 
-    # Security
-    r'\b(oauth|oauth2)\b',
-    r'\b(jwt|json[\s-]?web[\s-]?token)\b',
-    r'\b(ssl|tls)\b',
-    r'\b(vpn)\b',
+    # Security (ferramenta)
     r'\b(kali[\s-]?linux)\b',
-    r'\b(owasp)\b',
 
     # Operating systems
     r'\b(linux)\b',
@@ -195,13 +184,49 @@ COMMON_TECH_PATTERNS = [
     r'\b(red[\s-]?hat|rhel)\b',
     r'\b(windows[\s-]?server)\b',
 
-    # Project management / methodology
-    r'\b(agile|scrum|kanban)\b',
+]
+
+
+# METODOLOGIAS / PROCESSOS
+METHODOLOGY_PATTERNS = [
+    r'\b(agile)\b',
+    r'\b(scrum)\b',
+    r'\b(kanban)\b',
+]
+
+# FERRAMENTAS DE GESTÃO DE PROJETO
+PROJECT_MANAGEMENT_PATTERNS = [
     r'\b(jira)\b',
     r'\b(confluence)\b',
     r'\b(trello)\b',
     r'\b(asana)\b',
+]
 
+# ARQUITETURA / ESTILOS ARQUITETURAIS
+ARCHITECTURE_PATTERNS = [
+    r'\b(rest|restful|rest[\s-]?api)\b',
+    r'\b(soap)\b',
+    r'\b(microservices|microservices[\s-]?architecture)\b',
+    r'\b(event[\s-]?driven|event[\s-]?driven[\s-]?architecture)\b',
+]
+
+# CONCEITOS / CAMPOS DE CONHECIMENTO (ML/AI)
+CONCEPT_PATTERNS = [
+    r'\b(machine[\s-]?learning|ml)\b',
+    r'\b(deep[\s-]?learning)\b',
+]
+
+# PROTOCOLOS / CONCEITOS DE SEGURANÇA
+SECURITY_CONCEPT_PATTERNS = [
+    r'\b(oauth|oauth2)\b',
+    r'\b(jwt|json[\s-]?web[\s-]?token)\b',
+    r'\b(ssl|tls)\b',
+    r'\b(vpn)\b',
+]
+
+# ORGANIZAÇÕES / FUNDAÇÕES / PADRÕES DA INDÚSTRIA
+ORGANIZATION_PATTERNS = [
+    r'\b(owasp)\b',
 ]
 
 
@@ -295,7 +320,9 @@ def extract_keywords(
 
     Returns:
         Dicionário {categoria: [keywords]}.
-        Categorias possíveis: seniority, experience, work_model, technology.
+        Categorias possíveis: seniority, experience, work_model, technology,
+        methodology, project_management, architecture, concept, security,
+        organization.
     """
     text = " ".join(filter(None, [title, description]))
     if not text:
@@ -340,5 +367,21 @@ def extract_keywords(
 
     if techs_found:
         results['technology'] = sorted(techs_found)
+
+    # Outras categorias (não são tecnologias)
+    for patterns, category in (
+        (METHODOLOGY_PATTERNS, 'methodology'),
+        (PROJECT_MANAGEMENT_PATTERNS, 'project_management'),
+        (ARCHITECTURE_PATTERNS, 'architecture'),
+        (CONCEPT_PATTERNS, 'concept'),
+        (SECURITY_CONCEPT_PATTERNS, 'security'),
+        (ORGANIZATION_PATTERNS, 'organization'),
+    ):
+        found: set[str] = set()
+        for pattern in patterns:
+            for match in re.finditer(pattern, text_lower):
+                found.add(match.group(0))
+        if found:
+            results[category] = sorted(found)
 
     return results
