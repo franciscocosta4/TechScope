@@ -69,12 +69,12 @@ cp .env.example .env
 
 Os scrapers e a app lêem as seguintes variáveis do `.env`:
 
-- `DATABASE_URL`
+- `DATABASE_URL` — **fonte única**; usada tanto pela aplicação .NET como pelos scrapers Python.
 - `PGHOST`
 - `PGPORT`
 - `PGDATABASE`
 - `PGUSER`
-- `PGPASSWORD`
+- `PGPASSWORD` — apenas servem de alternativa se `DATABASE_URL` não estiver definida.
 
 ### 3. Arrancar a aplicação web
 

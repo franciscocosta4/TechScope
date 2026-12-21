@@ -7,12 +7,15 @@ DotNetEnv.Env.Load("../.env");
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString =
-    $"Host={Environment.GetEnvironmentVariable("PGHOST")};" +
-    $"Port={Environment.GetEnvironmentVariable("PGPORT")};" +
-    $"Database={Environment.GetEnvironmentVariable("PGDATABASE")};" +
-    $"Username={Environment.GetEnvironmentVariable("PGUSER")};" +
-    $"Password={Environment.GetEnvironmentVariable("PGPASSWORD")}";
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+
+var connectionString = !string.IsNullOrWhiteSpace(databaseUrl)
+    ? databaseUrl
+    : $"Host={Environment.GetEnvironmentVariable("PGHOST")};" +
+      $"Port={Environment.GetEnvironmentVariable("PGPORT")};" +
+      $"Database={Environment.GetEnvironmentVariable("PGDATABASE")};" +
+      $"Username={Environment.GetEnvironmentVariable("PGUSER")};" +
+      $"Password={Environment.GetEnvironmentVariable("PGPASSWORD")}";
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
