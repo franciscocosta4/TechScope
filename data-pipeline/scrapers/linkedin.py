@@ -41,15 +41,6 @@ USER_AGENTS = [
     "Gecko/20100101 Firefox/146.0",
 ]
 
-def gerar_headers(referer="https://www.linkedin.com/jobs/"):
-    return {
-        "User-Agent": random.choice(USER_AGENTS),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": random.choice(["pt-PT,pt;q=0.9,en;q=0.8", "en-US,en;q=0.9"]),
-        "Referer": referer,
-    }
-
-
 def main():
     # Liga à base de dados e garante que o esquema existe.
     with get_connection() as conn:
@@ -71,6 +62,17 @@ def main():
         start_value = 0
 
         with requests.Session() as session:
+            # UA e idioma escolhidos uma única vez por execução: a sessão
+            # inteira usa o mesmo fingerprint (mudar a meio com os mesmos
+            # cookies é sinal de bot e provoca 429 à segunda página).
+            session.headers.update(
+                {
+                    "User-Agent": random.choice(USER_AGENTS),
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": random.choice(["pt-PT,pt;q=0.9,en;q=0.8", "en-US,en;q=0.9"]),
+                    "Referer": "https://www.linkedin.com/jobs/",
+                }
+            )
             # O nosso range cresce a partir do ponto onde ficamos na ultima execução. ou seja se ficamos no start=20 o range maximo fica 1000+20
             for start in range(start_value, MAX_START + start_value, PAGE_SIZE):
                 total_pages += 1
@@ -82,10 +84,10 @@ def main():
                 print(f"A abrir LinkedIn com start={start} url: {url}")
 
                 # Pequena pausa aleatória para reduzir a probabilidade de bloqueio.
-                time.sleep(random.uniform(3,7 ))
+                time.sleep(random.uniform(3,10))
                                 
                 # Faz o pedido à página de resultados.
-                response = session.get(url, headers=gerar_headers(), timeout=20)
+                response = session.get(url, timeout=20)
                 print(
                     f"HTTP -> status={response.status_code} | "
                     f"len_html={len(response.text)} | start={start}"
