@@ -65,15 +65,40 @@ def main():
             # UA e idioma escolhidos uma única vez por execução: a sessão
             # inteira usa o mesmo fingerprint (mudar a meio com os mesmos
             # cookies é sinal de bot e provoca 429 à segunda página).
-            session.headers.update(
-                {
-                    "User-Agent": random.choice(USER_AGENTS),
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    # Tem de ser fixo em pt-PT: o LinkedIn devolve a Location do anúncio no idioma da pagina (ex.: "Lisboa, Lisboa, Portugal" vs "Lisboa, Lisbon, Portugal")
-                    # Como a deduplicação compara a Location exacta, variar o idioma entre execuções faz a mesma vaga ser inserida como nova.
-                    "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
-                    "Referer": "https://www.linkedin.com/jobs/",
-                }
+            user_agent = random.choice(USER_AGENTS)
+            headers = {
+                "User-Agent": user_agent,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                # Tem de ser fixo em pt-PT: o LinkedIn devolve a Location do anúncio no idioma da pagina (ex.: "Lisboa, Lisboa, Portugal" vs "Lisboa, Lisbon, Portugal")
+                # Como a deduplicação compara a Location exacta, variar o idioma entre execuções faz a mesma vaga ser inserida como nova.
+                "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+                "Referer": "https://www.linkedin.com/jobs/",
+                "sec-fetch-site": "same-origin",
+                "sec-fetch-mode": "cors",
+                "sec-fetch-dest": "empty",
+            }
+            # Os headers sec-ch-ua só existem em Chrome; o Firefox não os envia.
+            if "Chrome/" in user_agent:
+                headers.update(
+                    {
+                        "sec-ch-ua": '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+                        "sec-ch-ua-mobile": "?0",
+                        "sec-ch-ua-platform": '"macOS"' if "Macintosh" in user_agent else '"Windows"',
+                    }
+                )
+            session.headers.update(headers)
+
+            # Aquecimento: visitar a pesquisa normal antes de chamar a API guest,
+            # para a sessão receber os cookies do LinkedIn (bcookie, li_gc, ...).
+            # Sem isto vamos direitos à API sem cookie nenhum, o que denuncia o bot.
+            warmup_url = (
+                "https://pt.linkedin.com/jobs/search?"
+                f"{urlencode({'keywords': QUERY, 'location': LOCATION})}"
+            )
+            warmup = session.get(warmup_url, timeout=20)
+            print(
+                f"Aquecimento -> status={warmup.status_code} | "
+                f"cookies={len(session.cookies)}"
             )
             # O nosso range cresce a partir do ponto onde ficamos na ultima execução. ou seja se ficamos no start=20 o range maximo fica 1000+20
             for start in range(start_value, MAX_START + start_value, PAGE_SIZE):
