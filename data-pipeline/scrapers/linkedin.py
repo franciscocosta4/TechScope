@@ -21,7 +21,7 @@ from execution_logger import _write_scraper_status
 QUERY = '"Software Engineer" OR "Backend Engineer" OR "Frontend Engineer" OR "Full Stack Engineer"'
 TECHNOLOGY_NAME = None
 LOCATION = "Portugal" 
-MAX_START = 200 # se aumentarmos muito até onde vai, ele econtra vagas do dia mas que já não se relacionam com a query
+MAX_START = 150 # se aumentarmos muito até onde vai, ele econtra vagas do dia mas que já não se relacionam com a query
 PAGE_SIZE = 10
 SOURCE = "linkedin"
 
@@ -69,7 +69,9 @@ def main():
                 {
                     "User-Agent": random.choice(USER_AGENTS),
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    "Accept-Language": random.choice(["pt-PT,pt;q=0.9,en;q=0.8", "en-US,en;q=0.9"]),
+                    # Tem de ser fixo em pt-PT: o LinkedIn devolve a Location do anúncio no idioma da pagina (ex.: "Lisboa, Lisboa, Portugal" vs "Lisboa, Lisbon, Portugal")
+                    # Como a deduplicação compara a Location exacta, variar o idioma entre execuções faz a mesma vaga ser inserida como nova.
+                    "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
                     "Referer": "https://www.linkedin.com/jobs/",
                 }
             )
@@ -83,8 +85,9 @@ def main():
                 )
                 print(f"A abrir LinkedIn com start={start} url: {url}")
 
-                # Pequena pausa aleatória para reduzir a probabilidade de bloqueio.
-                time.sleep(random.uniform(3,10))
+                # Pausa crescente com a página: reduz pedidos/minuto à medida
+                # que a paginação avança, para atrasar o rate limiting.
+                time.sleep(random.uniform(5, 8) + start * 0.15)
                                 
                 # Faz o pedido à página de resultados.
                 response = session.get(url, timeout=20)
