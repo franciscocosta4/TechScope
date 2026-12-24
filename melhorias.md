@@ -30,10 +30,6 @@ A solução proposta é substituir o `ensure_schema()` por migrações numeradas
 
 Em `data-pipeline/scrapers/linkedin.py` (linhas 94–96), um 429 ou 500 chama `raise_for_status()` e aborta o run inteiro. Um bloqueio temporário na página 5 perde as páginas 6–20 e o run seguinte recomeça em `start=0`. O `Retry-After` não é lido. A solução proposta é retry com backoff exponencial e jitter (2–3 tentativas, a respeitar `Retry-After` se presente), terminando o run com erro (`status=False`) apenas se o bloqueio persistir, mantendo a rotação de UA por página e a `Session` atuais.
 
-## Quotas de mercado matematicamente erradas
-
-Em `Controllers/DashboardController.cs`, `100 * g.Count() / totalJobs` é divisão inteira (perde decimais); o denominador é o total de vagas, incluindo as que não têm keywords, logo as quotas nunca somam 100%; `g.Count()` conta linhas de `JobKeywords` e não vagas distintas; e o `Take(20)` está comentado em `techMarketShares`, devolvendo todas as tecnologias e fazendo a página crescer sem limite. A solução proposta é contar vagas distintas por keyword, usar o denominador correto, converter para decimal antes de dividir e repor o limite. Medido na BD atual: 148 vagas no total, mas só 109 com keywords de tecnologia; `javascript` (51 vagas) aparece como 34% em vez dos 46,8% reais, `react` como 32% em vez de 44,0% e `typescript` como 29% em vez de 40,4%.
-
 ## Queries que carregam a tabela toda para memória
 
 `quantityTech` carrega todas as combinações data×tecnologia sem filtro de período, e `jobLocations` faz `.ToList()` síncrono dentro de uma action `async`, bloqueando threads. Com 10 vagas não se nota, mas com milhares o índice deixa de abrir. A solução proposta é limitar período/agregação no SQL e usar `ToListAsync` com `await`.

@@ -18,7 +18,9 @@ public class DashboardController : Controller
     {
         var totalJobs = await _context.Jobs.CountAsync();
         var totalCompanies = await _context.Companies.CountAsync();
-
+         // todo o jobid presente em JobKeywords representa uma vaga com tecnologias, entao pode ser usada na quota de mercado
+        var totalJobsWithCategory = await _context.JobKeywords.Select(jk => jk.JobId).Distinct().CountAsync();
+        
         var totalTechnologies = await _context.JobKeywords
             .Where(jk => jk.Category == "technology")
             .Select(jk => jk.Keyword)
@@ -42,11 +44,11 @@ public class DashboardController : Controller
             .Where(jk => jk.Category == "technology")
             .GroupBy(jk => jk.Keyword)
             .OrderByDescending(g => g.Count())
-            // .Take(20)
+            //.Take(30)
             .Select(g => new TechMarketSharesItem
             {
                 Name = g.Key,
-                MarketShares =  100 * g.Count() / totalJobs
+                MarketShares =  100 * g.Count() / totalJobsWithCategory
             })
             .Where(x => x.MarketShares > 0)
             .ToListAsync();
